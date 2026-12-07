@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum UserRole {
+  PATIENT
+  DOCTOR
+  PHARMACY
+  FAMILY
+  ORGANIZATION
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum LupusType {
+  SLE
+  CUTANEOUS
+  DRUG_INDUCED
+  NEONATAL
+}
+
+enum CountryCode {
+  EG
+  SA
+  AE
+  QA
+  KW
+  BH
+  OM
+  JO
+  PS
+  IQ
+  SY
+  LB
+  LY
+  TN
+  DZ
+  MA
+  SD
+  YE
+}
+
+model User {
+  id           String       @id @default(uuid())
+  name         String
+  email        String       @unique
+  phone        String
+  passwordHash String
+  role         UserRole
+  country      CountryCode?
+  city         String?
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  patientProfile      PatientProfile?
+  doctorProfile       DoctorProfile?
+  pharmacyProfile     PharmacyProfile?
+  familyProfile       FamilyProfile?
+  organizationProfile OrganizationProfile?
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PatientProfile {
+  id            String          @id @default(uuid())
+  userId        String          @unique
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  birthDate     DateTime?
+  gender        Gender?
+  diagnosisDate DateTime?
+  lupusType     LupusType?
+  symptoms      String?
+  otherDiseases String?
+  drugAllergies String?
+  specialNeeds  String?
+  linkingCode   String          @unique
+  familyMembers FamilyProfile[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model DoctorProfile {
+  id                     String    @id @default(uuid())
+  userId                 String    @unique
+  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  birthDate              DateTime?
+  specialization         String
+  academicDegree         String
+  experienceYears        String?
+  availability           String?
+  consultationType       String?
+  workPlace              String?
+  workingHours           String?
+  fees                   Int?
+  bio                    String?
+  clinicPrice            Int?
+  onlineVideoPrice       Int?
+  onlineChatPrice        Int?
+  offersFreeConsultation Boolean   @default(false)
+  weeklyFreeLimit        Int       @default(0)
+  weeklyFreeUsed         Int       @default(0)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+}
+
+model PharmacyProfile {
+  id            String   @id @default(uuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pharmacyName  String
+  contactNumber String
+  address       String
+  workingHours  String?
+  hasDelivery   Boolean  @default(true)
+  deliveryFee   Float    @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model FamilyProfile {
+  id                 String          @id @default(uuid())
+  userId             String          @unique
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kinship            String
+  age                Int?
+  linkedPatientId    String?
+  linkedPatient      PatientProfile? @relation(fields: [linkedPatientId], references: [id], onDelete: SetNull)
+  linkedAt           DateTime?
+  notifyMissedDose   Boolean         @default(true)
+  notifyUpcomingTest Boolean         @default(true)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([linkedPatientId])
+}
+
+model OrganizationProfile {
+  id                    String   @id @default(uuid())
+  userId                String   @unique
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationName      String
+  address               String
+  contactNumber         String
+  fieldOfWork           String
+  websiteOrFacebookLink String?
+  description           String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}

@@ -8,6 +8,7 @@ import { swaggerSpec } from './config/swagger.js';
 import { sendSuccess } from './utils/apiResponse.js';
 import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js';
 import authRoutes from './modules/auth/routes.js';
+import medicationsRoutes from './modules/medications/routes.js';
 
 const app = express();
 
@@ -39,6 +40,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, { explorer: t
 
 // API v1 Routes
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/medications', medicationsRoutes);
 
 // 404 & Unified Error Handling
 app.use(notFoundHandler);

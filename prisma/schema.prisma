@@ -49,6 +49,13 @@ enum CountryCode {
   YE
 }
 
+enum MedicationFrequency {
+  daily
+  everyOtherDay
+  weekly
+  asNeeded
+}
+
 model User {
   id           String       @id @default(uuid())
   name         String
@@ -109,6 +116,8 @@ model PatientProfile {
   specialNeeds  String?
   linkingCode   String          @unique
   familyMembers FamilyProfile[]
+  medications   Medication[]
+  doseLogs      DoseLog[]
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 }
@@ -131,9 +140,10 @@ model DoctorProfile {
   onlineVideoPrice       Int?
   onlineChatPrice        Int?
   offersFreeConsultation Boolean   @default(false)
-  weeklyFreeLimit        Int       @default(0)
-  weeklyFreeUsed         Int       @default(0)
-  createdAt              DateTime  @default(now())
+  weeklyFreeLimit        Int          @default(0)
+  weeklyFreeUsed         Int          @default(0)
+  prescribedMedications  Medication[]
+  createdAt              DateTime     @default(now())
   updatedAt              DateTime  @updatedAt
 }
 
@@ -180,4 +190,55 @@ model OrganizationProfile {
   description           String?
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
+}
+
+model Medication {
+  id                         String            @id @default(uuid())
+  patientId                  String
+  patient                    PatientProfile    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  prescribedByDoctorId       String?
+  prescribedByDoctor         DoctorProfile?    @relation(fields: [prescribedByDoctorId], references: [id], onDelete: SetNull)
+  name                       String
+  scientificName             String?
+  reminderBeforeMinutes      Int               @default(15)
+  repeatReminderEveryMinutes Int               @default(15)
+  notes                      String?
+  createdAt                  DateTime          @default(now())
+  updatedAt                  DateTime          @updatedAt
+  phases                     MedicationPhase[]
+  doseLogs                   DoseLog[]
+
+  @@index([patientId])
+  @@index([prescribedByDoctorId])
+}
+
+model MedicationPhase {
+  id            String              @id @default(uuid())
+  medicationId  String
+  medication    Medication          @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+  orderIndex    Int                 @default(0)
+  startDate     DateTime            @db.Date
+  endDate       DateTime?           @db.Date
+  dosage        String
+  quantityCount Float
+  quantityUnit  String              @default("قرص")
+  frequency     MedicationFrequency @default(daily)
+  doseTimes     Json
+  mealTiming    String              @default("قبل الفطار")
+
+  @@index([medicationId])
+}
+
+model DoseLog {
+  id           String         @id @default(uuid())
+  medicationId String
+  medication   Medication     @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+  patientId    String
+  patient      PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  date         DateTime       @db.Date
+  timeIndex    Int
+  takenAt      DateTime       @default(now())
+
+  @@unique([medicationId, date, timeIndex])
+  @@index([patientId, date])
 }

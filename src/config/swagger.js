@@ -8,7 +8,7 @@ const options = {
       title: 'Lupus Care REST API',
       version: '1.0.0',
       description:
-        'Backend REST API for Lupus Care (SLE Patient Care, Doctors, Pharmacies, Family & Organizations) — Phase 1: Auth & Profiles.',
+        'Backend REST API for Lupus Care (SLE Patient Care, Doctors, Pharmacies, Family & Organizations) — Phase 1: Auth & Profiles, Phase 2: Medications & Adherence.',
     },
     servers: [
       {

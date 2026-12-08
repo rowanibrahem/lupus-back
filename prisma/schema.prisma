@@ -56,6 +56,11 @@ enum MedicationFrequency {
   asNeeded
 }
 
+enum MedicalTestType {
+  oldTest
+  scheduledTest
+}
+
 model User {
   id           String       @id @default(uuid())
   name         String
@@ -118,6 +123,7 @@ model PatientProfile {
   familyMembers FamilyProfile[]
   medications   Medication[]
   doseLogs      DoseLog[]
+  medicalTests  MedicalTest[]
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 }
@@ -241,4 +247,41 @@ model DoseLog {
 
   @@unique([medicationId, date, timeIndex])
   @@index([patientId, date])
+}
+
+model MedicalTest {
+  id             String            @id @default(uuid())
+  patientId      String
+  patient        PatientProfile    @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  type           MedicalTestType
+  testName       String
+  doctorName     String?
+  date           DateTime          @db.Date
+  time           Json?
+  recurrence     String?
+  location       String?
+  reminderBefore String?
+  notes          String?
+  isCompleted    Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  files          MedicalTestFile[]
+
+  @@index([patientId])
+  @@index([patientId, type])
+}
+
+model MedicalTestFile {
+  id            String      @id @default(uuid())
+  medicalTestId String
+  medicalTest   MedicalTest @relation(fields: [medicalTestId], references: [id], onDelete: Cascade)
+  name          String
+  path          String
+  storageKey    String
+  extension     String
+  mimeType      String
+  sizeBytes     Int
+  uploadedAt    DateTime    @default(now())
+
+  @@index([medicalTestId])
 }

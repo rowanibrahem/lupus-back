@@ -61,6 +61,26 @@ enum MedicalTestType {
   scheduledTest
 }
 
+enum DiaryMood {
+  great
+  good
+  okay
+  sad
+  bad
+}
+
+enum DiaryTag {
+  sleep
+  medication
+  pain
+  fatigue
+  family
+  work
+  exercise
+  food
+  gratitude
+}
+
 model User {
   id           String       @id @default(uuid())
   name         String
@@ -124,6 +144,7 @@ model PatientProfile {
   medications   Medication[]
   doseLogs      DoseLog[]
   medicalTests  MedicalTest[]
+  diaryEntries  DiaryEntry[]
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 }
@@ -284,4 +305,20 @@ model MedicalTestFile {
   uploadedAt    DateTime    @default(now())
 
   @@index([medicalTestId])
+}
+
+model DiaryEntry {
+  id         String         @id @default(uuid())
+  patientId  String
+  patient    PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  dateTime   DateTime
+  mood       DiaryMood
+  title      String?
+  content    String
+  tags       DiaryTag[]     @default([])
+  isFavorite Boolean        @default(false)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@index([patientId, dateTime])
 }

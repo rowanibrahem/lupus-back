@@ -11,6 +11,7 @@ import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js
 import authRoutes from './modules/auth/routes.js';
 import medicationsRoutes from './modules/medications/routes.js';
 import medicalTestsRoutes from './modules/medical-tests/routes.js';
+import diaryRoutes from './modules/diary/routes.js';
 
 const app = express();
 
@@ -51,6 +52,7 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, { explorer: t
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/medications', medicationsRoutes);
 app.use('/api/v1/medical-tests', medicalTestsRoutes);
+app.use('/api/v1/diary', diaryRoutes);
 
 // 404 & Unified Error Handling
 app.use(notFoundHandler);

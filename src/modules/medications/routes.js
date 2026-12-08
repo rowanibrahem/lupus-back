@@ -21,7 +21,7 @@ const router = Router();
  * @swagger
  * tags:
  *   name: Medications
- *   description: Phase 2 — Patient Medications, Multi-Phase Tapering, Dose Logs, Adherence & Caregiver/Doctor Access
+ *   description: Patient Medications, Tapering Schedules, Dose Logs, Adherence & Caregiver/Doctor Access
  */
 
 /**

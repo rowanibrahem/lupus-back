@@ -15,7 +15,7 @@ const router = Router();
  * @swagger
  * tags:
  *   name: Diary
- *   description: Phase 4 — Private Patient Daily Diary, Mood Tracking, Tags & Hero Card Statistics (PATIENT only)
+ *   description: Private Patient Daily Diary, Mood Tracking, Tags & Hero Card Statistics (PATIENT only)
  */
 
 /**

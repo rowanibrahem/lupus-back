@@ -113,6 +113,35 @@ enum SymptomMedicationAdherence {
   no
 }
 
+enum ConsultationMode {
+  clinic
+  onlineVideo
+  onlineChat
+  freeConsultation
+}
+
+enum BookingStatus {
+  pending
+  confirmed
+  completed
+  rejected
+  cancelled
+}
+
+enum FriendshipStatus {
+  pending
+  accepted
+  declined
+}
+
+enum ChatThreadType {
+  FRIEND_DIRECT
+  DOCTOR_PATIENT
+  PHARMACY_PATIENT
+  CHARITY_DONOR
+  SUPPORT_GROUP
+}
+
 model User {
   id           String       @id @default(uuid())
   name         String
@@ -122,17 +151,24 @@ model User {
   role         UserRole
   country      CountryCode?
   city         String?
+  bio          String?
+  lastSeenAt   DateTime?
   isActive     Boolean      @default(true)
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
-  patientProfile      PatientProfile?
-  doctorProfile       DoctorProfile?
-  pharmacyProfile     PharmacyProfile?
-  familyProfile       FamilyProfile?
-  organizationProfile OrganizationProfile?
-  refreshTokens       RefreshToken[]
-  passwordResetTokens PasswordResetToken[]
+  patientProfile         PatientProfile?
+  doctorProfile          DoctorProfile?
+  pharmacyProfile        PharmacyProfile?
+  familyProfile          FamilyProfile?
+  organizationProfile    OrganizationProfile?
+  refreshTokens          RefreshToken[]
+  passwordResetTokens    PasswordResetToken[]
+  reviewHelpfulVotes     DoctorReviewHelpful[]
+  sentFriendRequests     Friendship[]          @relation("FriendshipRequester")
+  receivedFriendRequests Friendship[]          @relation("FriendshipAddressee")
+  chatParticipants       ChatParticipant[]
+  chatMessages           ChatMessage[]
 }
 
 model RefreshToken {
@@ -176,10 +212,13 @@ model PatientProfile {
   medications   Medication[]
   doseLogs      DoseLog[]
   medicalTests  MedicalTest[]
-  diaryEntries  DiaryEntry[]
-  symptomLogs   SymptomLog[]
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
+  diaryEntries    DiaryEntry[]
+  symptomLogs     SymptomLog[]
+  doctorBookings  DoctorBooking[]
+  doctorReviews   DoctorReview[]
+  doctorInquiries DoctorInquiry[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 }
 
 model DoctorProfile {
@@ -199,12 +238,21 @@ model DoctorProfile {
   clinicPrice            Int?
   onlineVideoPrice       Int?
   onlineChatPrice        Int?
-  offersFreeConsultation Boolean   @default(false)
-  weeklyFreeLimit        Int          @default(0)
-  weeklyFreeUsed         Int          @default(0)
-  prescribedMedications  Medication[]
-  createdAt              DateTime     @default(now())
-  updatedAt              DateTime  @updatedAt
+  offersFreeConsultation    Boolean         @default(false)
+  weeklyFreeLimit           Int             @default(0)
+  weeklyFreeUsed            Int             @default(0)
+  isAvailable               Boolean         @default(true)
+  supportsOnline            Boolean         @default(true)
+  isVerifiedLupusSpecialist Boolean         @default(false)
+  waitingTime               String?         @default("20 دقيقة")
+  workDays                  String[]        @default([])
+  availableSlots            String[]        @default([])
+  prescribedMedications     Medication[]
+  bookings                  DoctorBooking[]
+  reviews                   DoctorReview[]
+  inquiries                 DoctorInquiry[]
+  createdAt                 DateTime        @default(now())
+  updatedAt                 DateTime        @updatedAt
 }
 
 model PharmacyProfile {
@@ -371,4 +419,114 @@ model SymptomLog {
   updatedAt           DateTime                   @updatedAt
 
   @@index([patientId, dateTime])
+}
+
+model DoctorBooking {
+  id              String           @id @default(uuid())
+  doctorId        String
+  doctor          DoctorProfile    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patientId       String
+  patient         PatientProfile   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  mode            ConsultationMode
+  appointmentDate DateTime         @db.Date
+  timeSlot        String
+  priceEgp        Int
+  patientNote     String?
+  status          BookingStatus    @default(pending)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([doctorId, appointmentDate])
+  @@index([patientId, appointmentDate])
+}
+
+model DoctorReview {
+  id           String                @id @default(uuid())
+  doctorId     String
+  doctor       DoctorProfile         @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patientId    String
+  patient      PatientProfile        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  rating       Int
+  comment      String
+  reviewerName String?
+  tags         String[]              @default([])
+  createdAt    DateTime              @default(now())
+  helpfulVotes DoctorReviewHelpful[]
+
+  @@index([doctorId, createdAt])
+}
+
+model DoctorReviewHelpful {
+  id        String       @id @default(uuid())
+  reviewId  String
+  review    DoctorReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+
+  @@unique([reviewId, userId])
+}
+
+model DoctorInquiry {
+  id               String         @id @default(uuid())
+  doctorId         String
+  doctor           DoctorProfile  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patientId        String
+  patient          PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  question         String
+  doctorReply      String?
+  suggestedBooking Boolean        @default(false)
+  repliedAt        DateTime?
+  createdAt        DateTime       @default(now())
+
+  @@index([doctorId, createdAt])
+  @@index([patientId, createdAt])
+}
+
+model Friendship {
+  id          String           @id @default(uuid())
+  requesterId String
+  requester   User             @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addresseeId String
+  addressee   User             @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+  status      FriendshipStatus @default(pending)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([requesterId, addresseeId])
+  @@index([addresseeId, status])
+}
+
+model ChatThread {
+  id           String            @id @default(uuid())
+  type         ChatThreadType    @default(FRIEND_DIRECT)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  participants ChatParticipant[]
+  messages     ChatMessage[]
+}
+
+model ChatParticipant {
+  id         String     @id @default(uuid())
+  threadId   String
+  thread     ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lastReadAt DateTime   @default(now())
+  joinedAt   DateTime   @default(now())
+
+  @@unique([threadId, userId])
+  @@index([userId])
+}
+
+model ChatMessage {
+  id        String     @id @default(uuid())
+  threadId  String
+  thread    ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  senderId  String
+  sender    User       @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  text      String
+  createdAt DateTime   @default(now())
+
+  @@index([threadId, createdAt])
 }

@@ -22,6 +22,7 @@ export const authenticate = async (req, _res, next) => {
         role: true,
         country: true,
         city: true,
+        bio: true,
         isActive: true,
       },
     });

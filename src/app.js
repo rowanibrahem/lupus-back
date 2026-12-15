@@ -13,6 +13,8 @@ import medicationsRoutes from './modules/medications/routes.js';
 import medicalTestsRoutes from './modules/medical-tests/routes.js';
 import diaryRoutes from './modules/diary/routes.js';
 import symptomsRoutes from './modules/symptoms/routes.js';
+import doctorsRoutes from './modules/doctors/routes.js';
+import friendsRoutes from './modules/friends/routes.js';
 
 const app = express();
 
@@ -55,6 +57,8 @@ app.use('/api/v1/medications', medicationsRoutes);
 app.use('/api/v1/medical-tests', medicalTestsRoutes);
 app.use('/api/v1/diary', diaryRoutes);
 app.use('/api/v1/symptoms', symptomsRoutes);
+app.use('/api/v1/doctors', doctorsRoutes);
+app.use('/api/v1/friends', friendsRoutes);
 
 // 404 & Unified Error Handling
 app.use(notFoundHandler);

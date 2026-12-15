@@ -1,16 +1,29 @@
+import http from 'http';
 import app from './app.js';
 import { env } from './config/env.js';
 import { prisma } from './config/prisma.js';
+import { initSocket } from './config/socket.js';
+import { sendFriendMessage } from './modules/friends/service.js';
+import { sendDoctorMessage } from './modules/doctors/service.js';
 
 const startServer = async () => {
-  const server = app.listen(env.port, () => {
+  const httpServer = http.createServer(app);
+
+  const io = initSocket(httpServer, {
+    onFriendMessageSend: sendFriendMessage,
+    onDoctorMessageSend: sendDoctorMessage,
+  });
+
+  httpServer.listen(env.port, () => {
     console.log(`[Server] Lupus Care API running on http://localhost:${env.port}`);
     console.log(`[Swagger] API Docs available at http://localhost:${env.port}/api-docs`);
+    console.log(`[Socket.IO] Real-time server initialized`);
   });
 
   const shutdown = async (signal) => {
     console.log(`\n[Server] ${signal} received. Shutting down gracefully...`);
-    server.close(async () => {
+    io.close();
+    httpServer.close(async () => {
       await prisma.$disconnect();
       process.exit(0);
     });

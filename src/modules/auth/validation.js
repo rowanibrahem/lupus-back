@@ -301,6 +301,7 @@ export const updateMeSchema = profileUpdateFieldsSchema
     phone: z.string().trim().min(6, 'Phone number must be at least 6 characters').max(20).optional(),
     country: z.enum(COUNTRY_CODES).optional(),
     city: z.string().trim().min(1, 'City cannot be empty').max(100).optional(),
+    bio: z.string().trim().max(300, 'Bio must not exceed 300 characters').optional(),
     profile: profileUpdateFieldsSchema.optional(),
   })
   .superRefine((data, ctx) => {

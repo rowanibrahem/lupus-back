@@ -580,6 +580,10 @@ router.get('/me', authenticate, authController.getMe);
  *               city:
  *                 type: string
  *                 example: الإسكندرية
+ *               bio:
+ *                 type: string
+ *                 maxLength: 300
+ *                 example: محاربة للذئبة الحمراء منذ سنتين 💜
  *               profile:
  *                 type: object
  *                 description: Role-specific profile fields (e.g. symptoms, workingHours, clinicPrice, notifyMissedDose, etc.)

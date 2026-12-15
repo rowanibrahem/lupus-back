@@ -158,6 +158,7 @@ export const formatUserResponse = (user) => {
     role: user.role,
     country: user.country,
     city: user.city,
+    bio: user.bio ?? null,
     profile: formatRoleProfile(user),
   };
 };
@@ -431,7 +432,7 @@ export const getCurrentUserProfile = async (userId) => {
 };
 
 export const updateCurrentUserProfile = async (userId, role, input) => {
-  const userUpdates = pickDefined(input, ['name', 'phone', 'country', 'city']);
+  const userUpdates = pickDefined(input, ['name', 'phone', 'country', 'city', 'bio']);
   const rawProfileInput = {
     ...input,
     ...(input.profile || {}),

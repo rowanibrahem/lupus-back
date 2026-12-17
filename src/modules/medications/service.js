@@ -1,5 +1,6 @@
 import { prisma } from '../../config/prisma.js';
 import { ApiError } from '../../utils/apiError.js';
+import { notifyUser } from '../notifications/notificationDispatcher.js';
 import {
   buildDoseLogMap,
   calculateAdherenceStats,
@@ -147,6 +148,14 @@ export const doctorCreateMedicationForPatient = async (doctorUserId, patientId, 
       },
     },
     include: medicationInclude,
+  });
+
+  void notifyUser({
+    userId: patient.userId,
+    title: 'وصفة دوائية جديدة',
+    body: `أضاف طبيبك دواء "${medication.name}" إلى جدول أدويتك`,
+    type: 'doctorBooking',
+    data: { medicationId: medication.id, doctorId: doctor.id },
   });
 
   return formatMedication(medication);

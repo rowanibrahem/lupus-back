@@ -1,5 +1,6 @@
 import { prisma } from '../../config/prisma.js';
-import { emitToUser } from '../../config/socket.js';
+import { emitToUser, isUserOnline } from '../../config/socket.js';
+import { notifyUser } from '../notifications/notificationDispatcher.js';
 import { ApiError } from '../../utils/apiError.js';
 import { formatLastMessage } from '../friends/helpers.js';
 import { formatMedication } from '../medications/helpers.js';
@@ -320,6 +321,14 @@ export const updatePortalBookingStatus = async (userId, bookingId, payload) => {
     },
   });
 
+  void notifyUser({
+    userId: updated.patient.userId,
+    title: 'تحديث حالة الحجز الطبي',
+    body: `تم تحديث حالة موعدك الطبي إلى ${payload.status}`,
+    type: 'doctorBooking',
+    data: { bookingId: updated.id, doctorId: doctor.id, status: payload.status },
+  });
+
   return formatBooking(updated);
 };
 
@@ -388,6 +397,14 @@ export const replyPortalInquiry = async (userId, inquiryId, payload) => {
         },
       },
     },
+  });
+
+  void notifyUser({
+    userId: updated.patient.userId,
+    title: 'رد الطبيب على استفسارك',
+    body: payload.doctorReply.slice(0, 120),
+    type: 'doctorInquiry',
+    data: { inquiryId: updated.id, doctorId: doctor.id },
   });
 
   return formatInquiry(updated);
@@ -606,6 +623,14 @@ export const cancelPatientBooking = async (userId, bookingId) => {
         },
       },
     },
+  });
+
+  void notifyUser({
+    userId: updated.patient.userId,
+    title: 'تحديث حالة الحجز الطبي',
+    body: `تم تحديث حالة موعدك الطبي إلى ${payload.status}`,
+    type: 'doctorBooking',
+    data: { bookingId: updated.id, doctorId: doctor.id, status: payload.status },
   });
 
   return formatBooking(updated);
@@ -858,6 +883,14 @@ export const createBooking = async (userId, doctorId, payload) => {
         },
       },
     },
+  });
+
+  void notifyUser({
+    userId: doctor.userId,
+    title: 'حجز طبي جديد',
+    body: `لديك حجز موعد جديد بتاريخ ${payload.appointmentDate} الساعة ${payload.timeSlot}`,
+    type: 'doctorBooking',
+    data: { bookingId: created.id, patientId: patient.id, appointmentDate: payload.appointmentDate },
   });
 
   return formatBooking(created, todayStr);
@@ -1167,6 +1200,16 @@ export const sendDoctorMessage = async (
   emitToUser(peerUserId, 'doctor:message:new', messageForRecipient);
   if (emitToSender) {
     emitToUser(senderId, 'doctor:message:new', messageForSender);
+  }
+
+  if (!isUserOnline(peerUserId)) {
+    void notifyUser({
+      userId: peerUserId,
+      title: 'رسالة جديدة في الاستشارة الطبية',
+      body: payload.text.slice(0, 120),
+      type: 'chat',
+      data: { chatScope: 'doctor', threadId: thread.id, peerUserId: senderId },
+    });
   }
 
   return messageForSender;

@@ -17,9 +17,16 @@ export const isUserOnline = (userId) => {
   return Boolean(sockets && sockets.size > 0);
 };
 
+export const getOnlineUsersCount = () => onlineUsers.size;
+
 export const emitToUser = (userId, event, payload) => {
   if (!ioInstance || !userId) return;
   ioInstance.to(`user:${userId}`).emit(event, payload);
+};
+
+export const emitToRoom = (room, event, payload) => {
+  if (!ioInstance || !room) return;
+  ioInstance.to(room).emit(event, payload);
 };
 
 const extractSocketToken = (socket) => {
@@ -40,7 +47,16 @@ const extractSocketToken = (socket) => {
  * Initializes Socket.IO on the shared HTTP server with JWT authentication,
  * online presence tracking, and extensible room/event handlers.
  */
-export const initSocket = (httpServer, { onFriendMessageSend, onDoctorMessageSend } = {}) => {
+export const initSocket = (
+  httpServer,
+  {
+    onFriendMessageSend,
+    onDoctorMessageSend,
+    onSupportGroupMessageSend,
+    onCharityMessageSend,
+    onPharmacyMessageSend,
+  } = {}
+) => {
   const io = new Server(httpServer, {
     cors: {
       origin: env.corsOrigin,
@@ -215,6 +231,211 @@ export const initSocket = (httpServer, { onFriendMessageSend, onDoctorMessageSen
         userId,
         isTyping: Boolean(isTyping),
       });
+    });
+
+    // Event: Send direct message in Charity-Donor chat
+    socket.on('charity:message:send', async (payload = {}, ack) => {
+      try {
+        const { peerUserId, text } = payload || {};
+        if (!peerUserId || typeof peerUserId !== 'string') {
+          const errRes = { success: false, statusCode: 400, message: 'peerUserId is required' };
+          if (typeof ack === 'function') ack(errRes);
+          return;
+        }
+        if (typeof text !== 'string' || text.trim().length === 0 || text.trim().length > 2000) {
+          const errRes = {
+            success: false,
+            statusCode: 400,
+            message: 'Message text must be between 1 and 2000 characters',
+          };
+          if (typeof ack === 'function') ack(errRes);
+          return;
+        }
+
+        if (!onCharityMessageSend) {
+          const errRes = {
+            success: false,
+            statusCode: 500,
+            message: 'Charity chat handler not configured',
+          };
+          if (typeof ack === 'function') ack(errRes);
+          return;
+        }
+
+        const message = await onCharityMessageSend(
+          userId,
+          peerUserId,
+          { text: text.trim(), contextType: payload.contextType, contextId: payload.contextId },
+          { emitToSender: true }
+        );
+
+        if (typeof ack === 'function') {
+          ack({ success: true, data: { message } });
+        }
+      } catch (err) {
+        if (typeof ack === 'function') {
+          ack({
+            success: false,
+            statusCode: err.statusCode || 500,
+            message: err.message || 'Failed to send message',
+          });
+        }
+      }
+    });
+
+    // Event: Typing indicator forwarded in Charity-Donor chat
+    socket.on('charity:typing', (payload = {}) => {
+      const { peerUserId, isTyping } = payload || {};
+      if (!peerUserId || typeof peerUserId !== 'string') return;
+      emitToUser(peerUserId, 'charity:typing', {
+        userId,
+        isTyping: Boolean(isTyping),
+      });
+    });
+
+    // Event: Send direct message in Pharmacy-Patient chat
+    socket.on('pharmacy:message:send', async (payload = {}, ack) => {
+      try {
+        const { peerUserId, text, attachedMedicineId } = payload || {};
+        if (!peerUserId || typeof peerUserId !== 'string') {
+          const errRes = { success: false, statusCode: 400, message: 'peerUserId is required' };
+          if (typeof ack === 'function') ack(errRes);
+          return;
+        }
+        if (typeof text !== 'string' || text.trim().length === 0 || text.trim().length > 2000) {
+          const errRes = {
+            success: false,
+            statusCode: 400,
+            message: 'Message text must be between 1 and 2000 characters',
+          };
+          if (typeof ack === 'function') ack(errRes);
+          return;
+        }
+        if (
+          attachedMedicineId !== undefined &&
+          attachedMedicineId !== null &&
+          typeof attachedMedicineId !== 'string'
+        ) {
+          const errRes = {
+            success: false,
+            statusCode: 400,
+            message: 'attachedMedicineId must be a valid UUID string',
+          };
+          if (typeof ack === 'function') ack(errRes);
+          return;
+        }
+
+        if (!onPharmacyMessageSend) {
+          const errRes = {
+            success: false,
+            statusCode: 500,
+            message: 'Pharmacy chat handler not configured',
+          };
+          if (typeof ack === 'function') ack(errRes);
+          return;
+        }
+
+        const message = await onPharmacyMessageSend(
+          userId,
+          peerUserId,
+          {
+            text: text.trim(),
+            attachedMedicineId: attachedMedicineId || null,
+          },
+          { emitToSender: true }
+        );
+
+        if (typeof ack === 'function') {
+          ack({ success: true, data: { message } });
+        }
+      } catch (err) {
+        if (typeof ack === 'function') {
+          ack({
+            success: false,
+            statusCode: err.statusCode || 500,
+            message: err.message || 'Failed to send message',
+          });
+        }
+      }
+    });
+
+    // Event: Typing indicator forwarded in Pharmacy-Patient chat
+    socket.on('pharmacy:typing', (payload = {}) => {
+      const { peerUserId, isTyping } = payload || {};
+      if (!peerUserId || typeof peerUserId !== 'string') return;
+      emitToUser(peerUserId, 'pharmacy:typing', {
+        userId,
+        isTyping: Boolean(isTyping),
+      });
+    });
+
+    // Event: Join Support Community Group Chat room
+    socket.on('support:group:join', (...args) => {
+      const ack = typeof args[args.length - 1] === 'function' ? args[args.length - 1] : null;
+      socket.join('support:group');
+      if (ack) {
+        ack({
+          success: true,
+          data: {
+            room: 'support:group',
+            onlineMembersCount: onlineUsers.size,
+          },
+        });
+      }
+    });
+
+    // Event: Leave Support Community Group Chat room
+    socket.on('support:group:leave', (...args) => {
+      const ack = typeof args[args.length - 1] === 'function' ? args[args.length - 1] : null;
+      socket.leave('support:group');
+      if (ack) {
+        ack({
+          success: true,
+          data: {
+            room: 'support:group',
+          },
+        });
+      }
+    });
+
+    // Event: Send message to Support Community Group Chat
+    socket.on('support:group:message:send', async (payload = {}, ack) => {
+      try {
+        const { text } = payload || {};
+        if (typeof text !== 'string' || text.trim().length === 0 || text.trim().length > 2000) {
+          const errRes = {
+            success: false,
+            statusCode: 400,
+            message: 'Message text must be between 1 and 2000 characters',
+          };
+          if (typeof ack === 'function') ack(errRes);
+          return;
+        }
+
+        if (!onSupportGroupMessageSend) {
+          const errRes = {
+            success: false,
+            statusCode: 500,
+            message: 'Support group chat handler not configured',
+          };
+          if (typeof ack === 'function') ack(errRes);
+          return;
+        }
+
+        const message = await onSupportGroupMessageSend(userId, { text: text.trim() });
+
+        if (typeof ack === 'function') {
+          ack({ success: true, data: { message } });
+        }
+      } catch (err) {
+        if (typeof ack === 'function') {
+          ack({
+            success: false,
+            statusCode: err.statusCode || 500,
+            message: err.message || 'Failed to send group message',
+          });
+        }
+      }
     });
 
     // Handle disconnect & update lastSeenAt when last socket closes

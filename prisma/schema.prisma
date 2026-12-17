@@ -14,6 +14,7 @@ enum UserRole {
   PHARMACY
   FAMILY
   ORGANIZATION
+  ADMIN
 }
 
 enum Gender {
@@ -139,7 +140,121 @@ enum ChatThreadType {
   DOCTOR_PATIENT
   PHARMACY_PATIENT
   CHARITY_DONOR
+  DONATION_DIRECT
   SUPPORT_GROUP
+}
+
+enum SupportContentType {
+  post
+  discussion
+  story
+}
+
+enum PostVisibility {
+  public
+  friends
+}
+
+enum VolunteerRole {
+  therapist
+  audioCreator
+}
+
+enum DonationPaymentMethod {
+  creditCard
+  vodafoneCash
+}
+
+enum DonationItemCategory {
+  medicine
+  medicalSupplies
+  other
+}
+
+enum ContributionStatus {
+  available
+  delivered
+}
+
+enum MedicalCaseType {
+  medicine
+  bloodDonation
+}
+
+enum CaseUrgency {
+  urgent
+  normal
+}
+
+enum MedicineAvailability {
+  inStock
+  lowStock
+  outOfStock
+}
+
+enum PharmacyMedicineCategory {
+  lupusCore
+  immunosuppressant
+  supplements
+  painRelief
+  general
+}
+
+enum ReservationFulfillment {
+  pickup
+  delivery
+}
+
+enum ReservationStatus {
+  pending
+  confirmed
+  preparing
+  ready
+  cancelled
+}
+
+enum LabSampleMethod {
+  branch
+  homeSample
+}
+
+enum LabBookingStatus {
+  pending
+  confirmed
+  sampleCollected
+  completed
+  cancelled
+}
+
+enum CareProductCategory {
+  sunblock
+  supplements
+  skincare
+  protectionGear
+}
+
+enum CareOrderStatus {
+  pending
+  confirmed
+  shipping
+  delivered
+  cancelled
+}
+
+enum NotificationType {
+  chat
+  friendRequest
+  friendAccepted
+  doctorBooking
+  doctorInquiry
+  pharmacyOrder
+  labBooking
+  careOrder
+  familyEncouragement
+  communityDonation
+  supportSession
+  supportInteraction
+  general
 }
 
 model User {
@@ -165,10 +280,24 @@ model User {
   refreshTokens          RefreshToken[]
   passwordResetTokens    PasswordResetToken[]
   reviewHelpfulVotes     DoctorReviewHelpful[]
-  sentFriendRequests     Friendship[]          @relation("FriendshipRequester")
-  receivedFriendRequests Friendship[]          @relation("FriendshipAddressee")
+  labReviewHelpfulVotes  LabReviewHelpful[]
+  sentFriendRequests     Friendship[]                @relation("FriendshipRequester")
+  receivedFriendRequests Friendship[]                @relation("FriendshipAddressee")
   chatParticipants       ChatParticipant[]
   chatMessages           ChatMessage[]
+  supportPosts           SupportPost[]
+  supportPostLikes       SupportPostLike[]
+  supportComments        SupportComment[]
+  supportCommentLikes    SupportCommentLike[]
+  volunteerProfile       VolunteerProfile?
+  createdTherapySessions GroupTherapySession[]
+  therapyParticipations  TherapySessionParticipant[]
+  createdAudioSessions   RecordedAudioSession[]
+  donationReceipts       DonationReceipt[]
+  createdMedicalCases    MedicalNeedCase[]
+  contributions          ContributionItem[]
+  deviceTokens           DeviceToken[]
+  notifications          Notification[]
 }
 
 model RefreshToken {
@@ -196,48 +325,53 @@ model PasswordResetToken {
 }
 
 model PatientProfile {
-  id            String          @id @default(uuid())
-  userId        String          @unique
-  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  birthDate     DateTime?
-  gender        Gender?
-  diagnosisDate DateTime?
-  lupusType     LupusType?
-  symptoms      String?
-  otherDiseases String?
-  drugAllergies String?
-  specialNeeds  String?
-  linkingCode   String          @unique
-  familyMembers FamilyProfile[]
-  medications   Medication[]
-  doseLogs      DoseLog[]
-  medicalTests  MedicalTest[]
-  diaryEntries    DiaryEntry[]
-  symptomLogs     SymptomLog[]
-  doctorBookings  DoctorBooking[]
-  doctorReviews   DoctorReview[]
-  doctorInquiries DoctorInquiry[]
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  id                    String                       @id @default(uuid())
+  userId                String                       @unique
+  user                  User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  birthDate             DateTime?
+  gender                Gender?
+  diagnosisDate         DateTime?
+  lupusType             LupusType?
+  symptoms              String?
+  otherDiseases         String?
+  drugAllergies         String?
+  specialNeeds          String?
+  linkingCode           String                       @unique
+  familyMembers         FamilyProfile[]
+  medications           Medication[]
+  doseLogs              DoseLog[]
+  medicalTests          MedicalTest[]
+  diaryEntries          DiaryEntry[]
+  symptomLogs           SymptomLog[]
+  doctorBookings        DoctorBooking[]
+  doctorReviews         DoctorReview[]
+  doctorInquiries       DoctorInquiry[]
+  pharmacyReservations  PharmacyReservation[]
+  labBookings           LabBooking[]
+  labReviews            LabReview[]
+  careOrders            CareOrder[]
+  encouragementMessages FamilyEncouragementMessage[]
+  createdAt             DateTime                     @default(now())
+  updatedAt             DateTime                     @updatedAt
 }
 
 model DoctorProfile {
-  id                     String    @id @default(uuid())
-  userId                 String    @unique
-  user                   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  birthDate              DateTime?
-  specialization         String
-  academicDegree         String
-  experienceYears        String?
-  availability           String?
-  consultationType       String?
-  workPlace              String?
-  workingHours           String?
-  fees                   Int?
-  bio                    String?
-  clinicPrice            Int?
-  onlineVideoPrice       Int?
-  onlineChatPrice        Int?
+  id                        String          @id @default(uuid())
+  userId                    String          @unique
+  user                      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  birthDate                 DateTime?
+  specialization            String
+  academicDegree            String
+  experienceYears           String?
+  availability              String?
+  consultationType          String?
+  workPlace                 String?
+  workingHours              String?
+  fees                      Int?
+  bio                       String?
+  clinicPrice               Int?
+  onlineVideoPrice          Int?
+  onlineChatPrice           Int?
   offersFreeConsultation    Boolean         @default(false)
   weeklyFreeLimit           Int             @default(0)
   weeklyFreeUsed            Int             @default(0)
@@ -256,48 +390,67 @@ model DoctorProfile {
 }
 
 model PharmacyProfile {
-  id            String   @id @default(uuid())
-  userId        String   @unique
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  pharmacyName  String
-  contactNumber String
-  address       String
-  workingHours  String?
-  hasDelivery   Boolean  @default(true)
-  deliveryFee   Float    @default(0)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                   String                @id @default(uuid())
+  userId               String                @unique
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pharmacyName         String
+  pharmacistName       String?
+  area                 String?
+  contactNumber        String
+  address              String
+  workingHours         String?
+  isOpenNow            Boolean               @default(true)
+  is24Hours            Boolean               @default(false)
+  hasDelivery          Boolean               @default(true)
+  deliveryFee          Float                 @default(0)
+  deliveryEta          String?               @default("30 - 45 دقيقة")
+  isLupusPartner       Boolean               @default(false)
+  lupusDiscountPercent Int                   @default(0)
+  rating               Float                 @default(4.8)
+  reviewsCount         Int                   @default(0)
+  latitude             Float?
+  longitude            Float?
+  medicines            PharmacyMedicine[]
+  reservations         PharmacyReservation[]
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
 }
 
 model FamilyProfile {
-  id                 String          @id @default(uuid())
-  userId             String          @unique
-  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  kinship            String
-  age                Int?
-  linkedPatientId    String?
-  linkedPatient      PatientProfile? @relation(fields: [linkedPatientId], references: [id], onDelete: SetNull)
-  linkedAt           DateTime?
-  notifyMissedDose   Boolean         @default(true)
-  notifyUpcomingTest Boolean         @default(true)
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
+  id                    String                       @id @default(uuid())
+  userId                String                       @unique
+  user                  User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kinship               String
+  age                   Int?
+  linkedPatientId       String?
+  linkedPatient         PatientProfile?              @relation(fields: [linkedPatientId], references: [id], onDelete: SetNull)
+  linkedAt              DateTime?
+  notifyMissedDose      Boolean                      @default(true)
+  notifyUpcomingTest    Boolean                      @default(true)
+  encouragementMessages FamilyEncouragementMessage[]
+  createdAt             DateTime                     @default(now())
+  updatedAt             DateTime                     @updatedAt
 
   @@index([linkedPatientId])
 }
 
 model OrganizationProfile {
-  id                    String   @id @default(uuid())
-  userId                String   @unique
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                    String                 @id @default(uuid())
+  userId                String                 @unique
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   organizationName      String
   address               String
   contactNumber         String
   fieldOfWork           String
   websiteOrFacebookLink String?
   description           String?
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  availableServices     String[]               @default(["الدعم المادي", "أدوية", "دعم نفسي"])
+  financialCases        FinancialSupportCase[]
+  donationReceipts      DonationReceipt[]
+  medicalCases          MedicalNeedCase[]
+  contributions         ContributionItem[]
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
 }
 
 model Medication {
@@ -520,13 +673,494 @@ model ChatParticipant {
 }
 
 model ChatMessage {
-  id        String     @id @default(uuid())
-  threadId  String
-  thread    ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
-  senderId  String
-  sender    User       @relation(fields: [senderId], references: [id], onDelete: Cascade)
-  text      String
-  createdAt DateTime   @default(now())
+  id                 String            @id @default(uuid())
+  threadId           String
+  thread             ChatThread        @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  senderId           String
+  sender             User              @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  text               String
+  attachedMedicineId String?
+  attachedMedicine   PharmacyMedicine? @relation(fields: [attachedMedicineId], references: [id], onDelete: SetNull)
+  imageUrl           String?
+  imageKey           String?
+  attachmentUrl      String?
+  attachmentName     String?
+  attachmentKey      String?
+  contextType        String?
+  contextId          String?
+  createdAt          DateTime          @default(now())
 
   @@index([threadId, createdAt])
+}
+
+model SupportPost {
+  id         String             @id @default(uuid())
+  authorId   String
+  author     User               @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  type       SupportContentType
+  content    String
+  visibility PostVisibility     @default(public)
+  isFeatured Boolean            @default(false)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+  likes      SupportPostLike[]
+  comments   SupportComment[]
+
+  @@index([type, createdAt])
+  @@index([authorId, createdAt])
+}
+
+model SupportPostLike {
+  id        String      @id @default(uuid())
+  postId    String
+  post      SupportPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now())
+
+  @@unique([postId, userId])
+}
+
+model SupportComment {
+  id        String               @id @default(uuid())
+  postId    String
+  post      SupportPost          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User                 @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime             @default(now())
+  likes     SupportCommentLike[]
+
+  @@index([postId, createdAt])
+}
+
+model SupportCommentLike {
+  id        String         @id @default(uuid())
+  commentId String
+  comment   SupportComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+
+  @@unique([commentId, userId])
+}
+
+model VolunteerProfile {
+  id            String        @id @default(uuid())
+  userId        String        @unique
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  volunteerRole VolunteerRole
+  bio           String
+  phone         String
+  email         String
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model GroupTherapySession {
+  id              String                      @id @default(uuid())
+  createdByUserId String
+  createdBy       User                        @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  title           String
+  description     String
+  hostName        String
+  scheduledAt     DateTime?
+  scheduleLabel   String?
+  durationMinutes Int                         @default(45)
+  capacity        Int?                        @default(25)
+  isFree          Boolean                     @default(true)
+  isVideo         Boolean                     @default(false)
+  isLive          Boolean                     @default(false)
+  createdAt       DateTime                    @default(now())
+  updatedAt       DateTime                    @updatedAt
+  participants    TherapySessionParticipant[]
+
+  @@index([isLive, createdAt])
+}
+
+model TherapySessionParticipant {
+  id        String              @id @default(uuid())
+  sessionId String
+  session   GroupTherapySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt  DateTime            @default(now())
+
+  @@unique([sessionId, userId])
+}
+
+model RecordedAudioSession {
+  id              String   @id @default(uuid())
+  createdByUserId String
+  createdBy       User     @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  title           String
+  description     String?
+  category        String?
+  durationMinutes Int      @default(10)
+  speakerName     String
+  audioUrl        String?
+  createdAt       DateTime @default(now())
+
+  @@index([category, createdAt])
+}
+
+model FinancialSupportCase {
+  id              String              @id @default(uuid())
+  organizationId  String
+  organization    OrganizationProfile @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  title           String
+  description     String
+  targetAmount    Float
+  collectedAmount Float               @default(0)
+  imageUrl        String?
+  imageKey        String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  receipts        DonationReceipt[]
+
+  @@index([organizationId, createdAt])
+}
+
+model DonationReceipt {
+  id             String                @id @default(uuid())
+  caseId         String
+  financialCase  FinancialSupportCase  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   OrganizationProfile   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  donorUserId    String
+  donor          User                  @relation(fields: [donorUserId], references: [id], onDelete: Cascade)
+  amount         Float
+  method         DonationPaymentMethod
+  donatedAt      DateTime              @default(now())
+
+  @@index([organizationId, donatedAt])
+  @@index([donorUserId, donatedAt])
+}
+
+model MedicalNeedCase {
+  id                 String               @id @default(uuid())
+  createdByUserId    String
+  createdBy          User                 @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  organizationId     String?
+  organization       OrganizationProfile? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  title              String
+  description        String
+  caseType           MedicalCaseType
+  urgency            CaseUrgency          @default(urgent)
+  phone              String
+  location           String?
+  customQuickMessage String?
+  imageUrl           String?
+  imageKey           String?
+  createdAt          DateTime             @default(now())
+
+  @@index([caseType, urgency, createdAt])
+  @@index([organizationId, createdAt])
+}
+
+model ContributionItem {
+  id             String               @id @default(uuid())
+  donorUserId    String
+  donor          User                 @relation(fields: [donorUserId], references: [id], onDelete: Cascade)
+  organizationId String?
+  organization   OrganizationProfile? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  title          String
+  description    String
+  phone          String
+  category       DonationItemCategory @default(medicine)
+  status         ContributionStatus   @default(available)
+  itemName       String?
+  quantity       String?
+  expiryDate     String?
+  location       String?
+  imageUrl       String?
+  imageKey       String?
+  attachmentUrl  String?
+  attachmentName String?
+  attachmentKey  String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  @@index([category, status, createdAt])
+}
+
+model PharmacyMedicine {
+  id                   String                   @id @default(uuid())
+  pharmacyId           String
+  pharmacy             PharmacyProfile          @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  name                 String
+  nameEn               String?
+  scientificName       String
+  strength             String
+  priceEgp             Float
+  availability         MedicineAvailability     @default(inStock)
+  category             PharmacyMedicineCategory @default(general)
+  requiresPrescription Boolean                  @default(false)
+  alternative          String?
+  reservations         PharmacyReservation[]
+  chatMessages         ChatMessage[]
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+
+  @@index([pharmacyId, category, availability])
+}
+
+model PharmacyReservation {
+  id                     String                 @id @default(uuid())
+  pharmacyId             String
+  pharmacy               PharmacyProfile        @relation(fields: [pharmacyId], references: [id], onDelete: Cascade)
+  patientId              String
+  patient                PatientProfile         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  medicineId             String?
+  medicine               PharmacyMedicine?      @relation(fields: [medicineId], references: [id], onDelete: SetNull)
+  medicineName           String
+  strength               String?
+  quantity               Int                    @default(1)
+  unitPriceEgp           Float                  @default(0)
+  deliveryFeeEgp         Float                  @default(0)
+  fulfillment            ReservationFulfillment
+  status                 ReservationStatus      @default(pending)
+  deliveryAddress        String?
+  notes                  String?
+  prescriptionFileUrl    String?
+  prescriptionFileName   String?
+  prescriptionStorageKey String?
+  pharmacistReply        String?
+  suggestedAlternative   String?
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+
+  @@index([pharmacyId, status, createdAt])
+  @@index([patientId, createdAt])
+}
+
+model FamilyEncouragementMessage {
+  id              String         @id @default(uuid())
+  familyProfileId String
+  familyProfile   FamilyProfile  @relation(fields: [familyProfileId], references: [id], onDelete: Cascade)
+  patientId       String
+  patient         PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  text            String
+  isRead          Boolean        @default(false)
+  sentAt          DateTime       @default(now())
+
+  @@index([patientId, sentAt])
+  @@index([familyProfileId, sentAt])
+}
+
+model Lab {
+  id               String   @id @default(uuid())
+  nameAr           String
+  nameEn           String
+  cityAr           String
+  cityEn           String
+  addressAr        String
+  addressEn        String
+  workingHoursAr   String
+  workingHoursEn   String
+  phone            String
+  isOpenNow        Boolean  @default(true)
+  hasHomeSample    Boolean  @default(false)
+  homeSampleFeeEgp Float    @default(0)
+  isPartner        Boolean  @default(true)
+  discountPercent  Int      @default(0)
+  promoCode        String?
+  latitude         Float?
+  longitude        Float?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tests    LabTestOffer[]
+  bookings LabBooking[]
+  reviews  LabReview[]
+
+  @@index([cityAr, isPartner])
+}
+
+model LabTestOffer {
+  id               String   @id @default(uuid())
+  labId            String
+  lab              Lab      @relation(fields: [labId], references: [id], onDelete: Cascade)
+  nameAr           String
+  nameEn           String
+  code             String
+  category         String?  @default("general")
+  originalPriceEgp Float
+  resultEtaAr      String
+  resultEtaEn      String
+  createdAt        DateTime @default(now())
+
+  bookings LabBooking[]
+
+  @@index([labId, code])
+}
+
+model LabBooking {
+  id                     String           @id @default(uuid())
+  labId                  String
+  lab                    Lab              @relation(fields: [labId], references: [id], onDelete: Cascade)
+  testId                 String?
+  test                   LabTestOffer?    @relation(fields: [testId], references: [id], onDelete: SetNull)
+  patientId              String
+  patient                PatientProfile   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  testNameAr             String
+  testNameEn             String
+  sampleMethod           LabSampleMethod
+  bookingDate            DateTime         @db.Date
+  timeSlot               String
+  originalPriceEgp       Float
+  appliedDiscountPercent Int              @default(0)
+  homeSampleFeeEgp       Float            @default(0)
+  finalPriceEgp          Float
+  promoCode              String?
+  address                String?
+  status                 LabBookingStatus @default(pending)
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  @@index([patientId, createdAt])
+  @@index([labId, bookingDate])
+}
+
+model LabReview {
+  id           String         @id @default(uuid())
+  labId        String
+  lab          Lab            @relation(fields: [labId], references: [id], onDelete: Cascade)
+  patientId    String
+  patient      PatientProfile @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  reviewerName String?
+  rating       Int
+  comment      String
+  tags         String[]       @default([])
+  createdAt    DateTime       @default(now())
+
+  helpfulVotes LabReviewHelpful[]
+
+  @@index([labId, createdAt])
+}
+
+model LabReviewHelpful {
+  id        String    @id @default(uuid())
+  reviewId  String
+  review    LabReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@unique([reviewId, userId])
+}
+
+model CareProduct {
+  id                     String              @id @default(uuid())
+  nameAr                 String
+  nameEn                 String
+  brand                  String
+  category               CareProductCategory
+  subtitleAr             String
+  subtitleEn             String
+  whySafeAr              String
+  whySafeEn              String
+  highlightsAr           String[]            @default([])
+  highlightsEn           String[]            @default([])
+  originalPriceEgp       Float
+  partnerDiscountPercent Int                 @default(0)
+  promoCode              String?
+  rating                 Float               @default(4.8)
+  reviewsCount           Int                 @default(0)
+  inStock                Boolean             @default(true)
+  isActive               Boolean             @default(true)
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+
+  bundleItems CareBundleItem[]
+  orderItems  CareOrderItem[]
+
+  @@index([category, isActive, inStock])
+}
+
+model CareBundle {
+  id               String   @id @default(uuid())
+  titleAr          String
+  titleEn          String
+  descAr           String
+  descEn           String
+  originalPriceEgp Float
+  bundlePriceEgp   Float
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  items CareBundleItem[]
+}
+
+model CareBundleItem {
+  id        String      @id @default(uuid())
+  bundleId  String
+  bundle    CareBundle  @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  productId String
+  product   CareProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([bundleId, productId])
+}
+
+model CareOrder {
+  id              String          @id @default(uuid())
+  patientId       String
+  patient         PatientProfile  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  status          CareOrderStatus @default(pending)
+  deliveryAddress String
+  phone           String
+  notes           String?
+  promoCode       String?
+  subtotalEgp     Float
+  savingsEgp      Float
+  deliveryFeeEgp  Float           @default(0)
+  totalEgp        Float
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  items CareOrderItem[]
+
+  @@index([patientId, createdAt])
+  @@index([status, createdAt])
+}
+
+model CareOrderItem {
+  id                     String       @id @default(uuid())
+  orderId                String
+  order                  CareOrder    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId              String?
+  product                CareProduct? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productNameAr          String
+  productNameEn          String
+  unitOriginalPriceEgp   Float
+  unitDiscountedPriceEgp Float
+  quantity               Int
+  lineTotalEgp           Float
+}
+
+model DeviceToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  platform  String   @default("android")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  type      NotificationType @default(general)
+  data      Json             @default("{}")
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead, createdAt])
 }

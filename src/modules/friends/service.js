@@ -1,6 +1,7 @@
 import { prisma } from '../../config/prisma.js';
 import { ApiError } from '../../utils/apiError.js';
 import { emitToUser, isUserOnline } from '../../config/socket.js';
+import { notifyUser } from '../notifications/notificationDispatcher.js';
 import {
   buildPagination,
   formatChatMessage,
@@ -379,6 +380,14 @@ export const sendFriendRequest = async (requesterId, targetUserId) => {
         friend: formatUserPublic(requester),
       });
 
+      void notifyUser({
+        userId: targetUserId,
+        title: 'تم قبول طلب الصداقة',
+        body: `أصبح ${requester.name} صديقك الآن في صحبة`,
+        type: 'friendAccepted',
+        data: { requestId: accepted.id, threadId: thread.id, friendUserId: requester.id },
+      });
+
       return {
         requestId: accepted.id,
         status: accepted.status,
@@ -404,6 +413,14 @@ export const sendFriendRequest = async (requesterId, targetUserId) => {
       createdAt: reopened.updatedAt.toISOString(),
     });
 
+    void notifyUser({
+      userId: targetUserId,
+      title: 'طلب صداقة جديد',
+      body: `أرسل لك ${requester.name} طلب صداقة في صحبة`,
+      type: 'friendRequest',
+      data: { requestId: reopened.id, requesterId: requester.id },
+    });
+
     return {
       requestId: reopened.id,
       status: reopened.status,
@@ -424,6 +441,14 @@ export const sendFriendRequest = async (requesterId, targetUserId) => {
     requestId: created.id,
     from: formatUserPublic(requester),
     createdAt: created.createdAt.toISOString(),
+  });
+
+  void notifyUser({
+    userId: targetUserId,
+    title: 'طلب صداقة جديد',
+    body: `أرسل لك ${requester.name} طلب صداقة في صحبة`,
+    type: 'friendRequest',
+    data: { requestId: created.id, requesterId: requester.id },
   });
 
   return {
@@ -470,6 +495,14 @@ export const acceptFriendRequest = async (userId, requestId) => {
     requestId: accepted.id,
     threadId: thread.id,
     friend: formatUserPublic(existing.addressee),
+  });
+
+  void notifyUser({
+    userId: existing.requesterId,
+    title: 'تم قبول طلب الصداقة',
+    body: `قبل ${existing.addressee.name} طلب صداقتك`,
+    type: 'friendAccepted',
+    data: { requestId: accepted.id, threadId: thread.id, friendUserId: existing.addressee.id },
   });
 
   return {
@@ -612,7 +645,8 @@ export const sendFriendMessage = async (
     throw ApiError.badRequest('Cannot send a message to yourself');
   }
 
-  const [, friendship] = await Promise.all([
+  const [sender, , friendship] = await Promise.all([
+    getActiveUserOrThrow(senderId),
     getActiveUserOrThrow(friendUserId),
     findFriendshipBetween(senderId, friendUserId),
   ]);
@@ -651,6 +685,16 @@ export const sendFriendMessage = async (
   emitToUser(friendUserId, 'friend:message:new', messageForRecipient);
   if (emitToSender) {
     emitToUser(senderId, 'friend:message:new', messageForSender);
+  }
+
+  if (!isUserOnline(friendUserId)) {
+    void notifyUser({
+      userId: friendUserId,
+      title: `رسالة جديدة من ${sender.name}`,
+      body: payload.text.slice(0, 120),
+      type: 'chat',
+      data: { chatScope: 'friend', threadId: thread.id, peerUserId: senderId },
+    });
   }
 
   return messageForSender;

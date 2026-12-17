@@ -15,6 +15,13 @@ import diaryRoutes from './modules/diary/routes.js';
 import symptomsRoutes from './modules/symptoms/routes.js';
 import doctorsRoutes from './modules/doctors/routes.js';
 import friendsRoutes from './modules/friends/routes.js';
+import supportRoutes from './modules/support/routes.js';
+import communitiesRoutes from './modules/communities/routes.js';
+import pharmaciesRoutes from './modules/pharmacies/routes.js';
+import familyRoutes from './modules/family/routes.js';
+import labsRoutes from './modules/labs/routes.js';
+import careStoreRoutes from './modules/care-store/routes.js';
+import notificationsRoutes from './modules/notifications/routes.js';
 
 const app = express();
 
@@ -24,7 +31,12 @@ app.use(
     crossOriginResourcePolicy: { policy: 'cross-origin' },
   })
 );
-app.use(cors({ origin: env.corsOrigin }));
+app.use(
+  cors({
+    origin: env.corsOrigin === '*' ? true : env.corsOrigin.split(',').map((o) => o.trim()),
+    credentials: true,
+  })
+);
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -59,6 +71,13 @@ app.use('/api/v1/diary', diaryRoutes);
 app.use('/api/v1/symptoms', symptomsRoutes);
 app.use('/api/v1/doctors', doctorsRoutes);
 app.use('/api/v1/friends', friendsRoutes);
+app.use('/api/v1/support', supportRoutes);
+app.use('/api/v1/communities', communitiesRoutes);
+app.use('/api/v1/pharmacies', pharmaciesRoutes);
+app.use('/api/v1/family', familyRoutes);
+app.use('/api/v1/labs', labsRoutes);
+app.use('/api/v1/care-store', careStoreRoutes);
+app.use('/api/v1/notifications', notificationsRoutes);
 
 // 404 & Unified Error Handling
 app.use(notFoundHandler);

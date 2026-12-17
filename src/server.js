@@ -5,6 +5,9 @@ import { prisma } from './config/prisma.js';
 import { initSocket } from './config/socket.js';
 import { sendFriendMessage } from './modules/friends/service.js';
 import { sendDoctorMessage } from './modules/doctors/service.js';
+import { sendGroupChatMessage } from './modules/support/service.js';
+import { sendCharityMessage } from './modules/communities/service.js';
+import { sendPharmacyMessage } from './modules/pharmacies/service.js';
 
 const startServer = async () => {
   const httpServer = http.createServer(app);
@@ -12,6 +15,9 @@ const startServer = async () => {
   const io = initSocket(httpServer, {
     onFriendMessageSend: sendFriendMessage,
     onDoctorMessageSend: sendDoctorMessage,
+    onSupportGroupMessageSend: sendGroupChatMessage,
+    onCharityMessageSend: sendCharityMessage,
+    onPharmacyMessageSend: sendPharmacyMessage,
   });
 
   httpServer.listen(env.port, () => {

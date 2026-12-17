@@ -59,7 +59,7 @@ export const initSocket = (
 ) => {
   const io = new Server(httpServer, {
     cors: {
-      origin: env.corsOrigin,
+      origin: env.corsOrigin === '*' ? true : env.corsOrigin.split(',').map((o) => o.trim()),
       methods: ['GET', 'POST'],
       credentials: true,
     },

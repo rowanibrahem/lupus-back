@@ -25,6 +25,9 @@ import notificationsRoutes from './modules/notifications/routes.js';
 
 const app = express();
 
+// Trust reverse proxy (required behind Render/Nginx for accurate protocol & client IP)
+app.set('trust proxy', 1);
+
 // Security & utility middlewares
 app.use(
   helmet({

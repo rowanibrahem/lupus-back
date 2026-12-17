@@ -12,6 +12,10 @@ const options = {
     },
     servers: [
       {
+        url: '/',
+        description: 'Current Server',
+      },
+      {
         url: `http://localhost:${env.port}`,
         description: 'Local Development Server',
       },
